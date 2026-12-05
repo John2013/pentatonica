@@ -104,7 +104,7 @@ function commitBpm() {
   <section class="player">
     <p v-if="!supported" class="audio-warning">
       Web Audio API не поддерживается этим браузером — воспроизведение бэкинг-трека недоступно.
-      Откройте страницу в Firefox.
+      Откройте страницу в другом браузере.
     </p>
 
     <div class="player-controls">
