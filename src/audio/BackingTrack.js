@@ -1,13 +1,13 @@
 import { mod12, midiToFrequency } from '../music/pitch.js'
-import { buildProgression, chordMidiNotes } from './harmony.js'
+import { chordMidiNotes } from './harmony.js'
+import { DEFAULT_TRACK, buildTrackProgression, trackPreset } from './tracks.js'
 import { nextTransportState } from './transport.js'
 
 const STEPS_PER_BAR = 16
-const STEPS_PER_LOOP = STEPS_PER_BAR * 8
 const STEP_DIVISION = 4 // 16th notes
 const LOOKAHEAD = 0.12
 const TICK_MS = 25
-const MASTER_GAIN = 0.9
+const MASTER_GAIN = 0.75
 
 export function isWebAudioSupported() {
   return typeof window !== 'undefined' && Boolean(window.AudioContext || window.webkitAudioContext)
@@ -23,6 +23,7 @@ export class BackingTrack {
   constructor(options = {}) {
     this.tonicPc = mod12(options.tonicPc ?? 9)
     this.flavor = options.flavor ?? 'minor'
+    this.track = options.track ?? DEFAULT_TRACK
     this.bpm = clampBpm(options.bpm ?? 90)
     this.status = 'idle'
     this.step = 0
@@ -33,11 +34,16 @@ export class BackingTrack {
     this.noiseBuffer = null
     this.onStateChange = options.onStateChange ?? (() => {})
     this.audioContextFactory = options.audioContextFactory ?? null
-    this.progression = buildProgression(this.tonicPc, this.flavor)
+    this.progression = buildTrackProgression(this.track, this.tonicPc, this.flavor)
   }
 
   stepDuration() {
     return 60 / this.bpm / STEP_DIVISION
+  }
+
+  loopSteps() {
+    const bars = this.progression.length || 1
+    return bars * STEPS_PER_BAR
   }
 
   ensureContext() {
@@ -65,10 +71,20 @@ export class BackingTrack {
     return buffer
   }
 
+  rebuildProgression() {
+    this.progression = buildTrackProgression(this.track, this.tonicPc, this.flavor)
+  }
+
   setKey(tonicPc, flavor) {
     this.tonicPc = mod12(tonicPc)
     if (flavor === 'minor' || flavor === 'major') this.flavor = flavor
-    this.progression = buildProgression(this.tonicPc, this.flavor)
+    this.rebuildProgression()
+  }
+
+  setTrack(trackId) {
+    const preset = trackPreset(trackId)
+    this.track = preset.id
+    this.rebuildProgression()
   }
 
   setBpm(bpm) {
@@ -140,28 +156,50 @@ export class BackingTrack {
   tick() {
     if (!this.ctx || this.status !== 'playing') return
     const horizon = this.ctx.currentTime + LOOKAHEAD
+    const loop = this.loopSteps()
+    const swing = trackPreset(this.track).swing
     let guard = 0
     while (this.nextStepTime < horizon && guard < 64) {
-      this.scheduleStep(this.step, this.nextStepTime)
+      // Swing delays the second eighth of each beat by a third of a 16th.
+      const swingOffset = swing && this.step % 4 === 2 ? this.stepDuration() / 3 : 0
+      this.scheduleStep(this.step, this.nextStepTime + swingOffset)
       this.nextStepTime += this.stepDuration()
-      this.step = (this.step + 1) % STEPS_PER_LOOP
+      this.step = (this.step + 1) % loop
       guard += 1
     }
   }
 
   scheduleStep(step, time) {
-    const bar = Math.floor(step / STEPS_PER_BAR) % 8
+    const preset = trackPreset(this.track)
+    const barIndex = Math.floor(step / STEPS_PER_BAR) % this.progression.length
     const inBar = step % STEPS_PER_BAR
-    const chord = this.progression[bar]
-    if (!chord) return
+    const barChord = this.progression[barIndex]
+    if (!barChord) return
 
-    if (inBar % 2 === 0) this.playHat(time, inBar === 14 ? 0.06 : 0.03, inBar === 14)
-    if (inBar === 0 || inBar === 8) this.playKick(time)
-    if (inBar === 4 || inBar === 12) this.playSnare(time)
-    if (inBar === 0 || inBar === 8) this.playBass(chord, time, this.stepDuration() * 3)
-    if (inBar === 0 || inBar === 8 || inBar === 10) {
-      this.playChord(chord, time, this.stepDuration() * (inBar === 10 ? 1.2 : 1.8))
+    // A bar may change chord at its midpoint.
+    const chord = inBar >= 8 && barChord.second ? barChord.second : barChord
+    const stepDuration = this.stepDuration()
+    const filling = preset.fillEvery > 0 && (barIndex + 1) % preset.fillEvery === 0
+
+    if (preset.hatEvery > 0 && inBar % preset.hatEvery === 0) {
+      const open = preset.openHat === inBar
+      this.playHat(time, open ? 0.05 : 0.025, open)
     }
+    if (preset.kick.includes(inBar)) this.playKick(time)
+    if (preset.snare.includes(inBar)) this.playSnare(time)
+    if (preset.ghostSnare.includes(inBar)) this.playSnare(time, 0.08)
+
+    const bassIndex = preset.bass.indexOf(inBar)
+    if (bassIndex >= 0) {
+      const interval = preset.bassIntervals?.[bassIndex] ?? 0
+      this.playBass(chord, time, stepDuration * preset.bassLength, preset.bassBase, interval)
+    }
+    if (preset.chords.includes(inBar)) {
+      this.playChord(chord, time, stepDuration * preset.chordLength, preset.chordBase)
+    }
+
+    // A single soft pickup at the end of a phrase.
+    if (filling && inBar === 15) this.playSnare(time, 0.12)
   }
 
   playTone(midi, time, duration, options = {}) {
@@ -190,22 +228,21 @@ export class BackingTrack {
     osc.stop(time + duration + 0.03)
   }
 
-  playChord(chord, time, duration) {
-    const notes = chordMidiNotes(chord.rootPc, chord.intervals, 52)
+  playChord(chord, time, duration, baseMidi = 52) {
+    const notes = chordMidiNotes(chord.rootPc, chord.intervals, baseMidi).slice(0, 4)
     notes.forEach((midi, index) => {
-      this.playTone(midi, time + index * 0.012, duration, {
+      this.playTone(midi, time + index * 0.01, duration, {
         type: 'triangle',
-        gain: 0.055,
-        filterFreq: 2200,
-        detune: index % 2 === 0 ? -4 : 4
+        gain: 0.042,
+        filterFreq: 1500
       })
     })
   }
 
-  playBass(chord, time, duration) {
-    const rootMidi = 36 + mod12(chord.rootPc)
-    this.playTone(rootMidi, time, duration, { type: 'sawtooth', gain: 0.11, filterFreq: 520 })
-    this.playTone(rootMidi - 12, time, duration, { type: 'sine', gain: 0.08, filterFreq: 300 })
+  playBass(chord, time, duration, baseMidi = 36, interval = 0) {
+    const rootMidi = baseMidi + mod12(chord.rootPc + interval)
+    this.playTone(rootMidi, time, duration, { type: 'sine', gain: 0.12, filterFreq: 420 })
+    this.playTone(rootMidi - 12, time, duration, { type: 'triangle', gain: 0.05, filterFreq: 240 })
   }
 
   playKick(time) {
@@ -214,7 +251,7 @@ export class BackingTrack {
     osc.type = 'sine'
     osc.frequency.setValueAtTime(140, time)
     osc.frequency.exponentialRampToValueAtTime(45, time + 0.12)
-    envelope.gain.setValueAtTime(0.5, time)
+    envelope.gain.setValueAtTime(0.4, time)
     envelope.gain.exponentialRampToValueAtTime(0.0001, time + 0.16)
     osc.connect(envelope)
     envelope.connect(this.master)
@@ -222,7 +259,7 @@ export class BackingTrack {
     osc.stop(time + 0.18)
   }
 
-  playSnare(time) {
+  playSnare(time, gain = 0.18) {
     const source = this.ctx.createBufferSource()
     const filter = this.ctx.createBiquadFilter()
     const envelope = this.ctx.createGain()
@@ -230,7 +267,7 @@ export class BackingTrack {
     filter.type = 'bandpass'
     filter.frequency.value = 1800
     filter.Q.value = 0.8
-    envelope.gain.setValueAtTime(0.22, time)
+    envelope.gain.setValueAtTime(gain, time)
     envelope.gain.exponentialRampToValueAtTime(0.0001, time + 0.16)
     source.connect(filter)
     filter.connect(envelope)

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { BackingTrack, isWebAudioSupported } from '../audio/BackingTrack.js'
+import { TRACK_OPTIONS } from '../audio/tracks.js'
 import { TONIC_OPTIONS } from '../music/pitch.js'
 import { PENTATONIC } from '../music/scales.js'
 import {
@@ -8,6 +9,7 @@ import {
   BPM_MIN,
   parseBpmInput,
   setBpm,
+  setTrack,
   setTransport,
   state
 } from '../stores/trainer.js'
@@ -22,6 +24,7 @@ onMounted(() => {
   engine = new BackingTrack({
     tonicPc: state.tonic,
     flavor: state.flavor,
+    track: state.track,
     bpm: state.bpm,
     onStateChange: (status) => setTransport(status)
   })
@@ -45,6 +48,11 @@ watch(
   }
 )
 
+watch(
+  () => state.track,
+  (track) => engine?.setTrack(track)
+)
+
 const isPlaying = computed(() => state.transport === 'playing')
 const statusLabel = computed(() => {
   if (state.transport === 'playing') return 'Играет'
@@ -55,6 +63,12 @@ const tonicLabel = computed(
   () => TONIC_OPTIONS.find((option) => option.pc === state.tonic)?.label ?? ''
 )
 const flavorLabel = computed(() => PENTATONIC[state.flavor]?.label ?? '')
+const trackLabel = computed(
+  () => TRACK_OPTIONS.find((option) => option.id === state.track)?.label ?? ''
+)
+const trackDescription = computed(
+  () => TRACK_OPTIONS.find((option) => option.id === state.track)?.description ?? ''
+)
 
 async function togglePlay() {
   if (!engine) return
@@ -64,6 +78,10 @@ async function togglePlay() {
 
 function stop() {
   engine?.stop()
+}
+
+function onTrackChange(event) {
+  setTrack(event.target.value)
 }
 
 function onBpmInput(event) {
@@ -108,6 +126,20 @@ function commitBpm() {
         Стоп
       </button>
 
+      <label class="track-field">
+        <span class="bpm-label">Трек</span>
+        <select
+          :value="state.track"
+          :disabled="!supported"
+          :title="trackDescription"
+          @change="onTrackChange"
+        >
+          <option v-for="option in TRACK_OPTIONS" :key="option.id" :value="option.id">
+            {{ option.label }}
+          </option>
+        </select>
+      </label>
+
       <label class="bpm-field">
         <span class="bpm-label">Темп</span>
         <input
@@ -131,7 +163,8 @@ function commitBpm() {
     <p v-if="bpmError" class="bpm-error">{{ bpmError }}</p>
 
     <p class="player-hint">
-      {{ tonicLabel }} · {{ flavorLabel }} пентатоника · диапазон темпа {{ BPM_MIN }}–{{ BPM_MAX }} BPM
+      {{ tonicLabel }} · {{ flavorLabel }} пентатоника · трек «{{ trackLabel }}» —
+      {{ trackDescription }} · диапазон темпа {{ BPM_MIN }}–{{ BPM_MAX }} BPM
     </p>
   </section>
 </template>

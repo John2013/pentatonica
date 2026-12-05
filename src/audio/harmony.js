@@ -1,9 +1,14 @@
 import { mod12 } from '../music/pitch.js'
 
-const QUALITIES = {
+export const QUALITIES = {
+  min: [0, 3, 7],
+  maj: [0, 4, 7],
   m7: [0, 3, 7, 10],
   '7': [0, 4, 7, 10],
-  maj: [0, 4, 7]
+  maj7: [0, 4, 7, 11],
+  power: [0, 7, 12],
+  m9: [0, 3, 7, 10, 14],
+  dom9: [0, 4, 7, 10, 14]
 }
 
 const PROGRESSIONS = {

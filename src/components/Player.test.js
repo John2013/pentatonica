@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import Player from './Player.vue'
-import { resetTrainer } from '../stores/trainer.js'
+import { resetTrainer, state } from '../stores/trainer.js'
 
 describe('Player', () => {
   beforeEach(() => resetTrainer())
@@ -15,6 +15,20 @@ describe('Player', () => {
       expect(button.attributes('disabled')).toBeDefined()
     }
     wrapper.unmount()
+  })
+
+  it('changes the backing track via the selector', async () => {
+    window.AudioContext = class {}
+    try {
+      const wrapper = mount(Player)
+      const select = wrapper.find('select')
+      expect(select.exists()).toBe(true)
+      await select.setValue('funk')
+      expect(state.track).toBe('funk')
+      wrapper.unmount()
+    } finally {
+      delete window.AudioContext
+    }
   })
 
   it('rejects an out-of-range BPM with a range hint', async () => {

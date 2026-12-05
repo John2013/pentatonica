@@ -305,6 +305,26 @@ input:focus-visible {
   cursor: not-allowed;
 }
 
+.track-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: #232833;
+}
+
+.track-field select {
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--panel-border);
+  background: #151922;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .bpm-field {
   display: inline-flex;
   align-items: center;

@@ -8,6 +8,7 @@ import {
   setFlavor,
   setJazzNotes,
   setTonic,
+  setTrack,
   setTransport,
   state
 } from './trainer.js'
@@ -18,6 +19,7 @@ describe('trainer store', () => {
   it('starts with sensible defaults', () => {
     expect(state.tonic).toBe(9)
     expect(state.flavor).toBe('minor')
+    expect(state.track).toBe('blues')
     expect(state.bpm).toBe(90)
     expect(state.jazzNotes).toBe(false)
     expect(state.transport).toBe('idle')
@@ -61,6 +63,13 @@ describe('trainer store', () => {
     expect(parseBpmInput('241').ok).toBe(false)
     expect(parseBpmInput('abc').ok).toBe(false)
     expect(parseBpmInput('').ok).toBe(false)
+  })
+
+  it('selects a backing track and ignores unknown ids', () => {
+    setTrack('jazz')
+    expect(state.track).toBe('jazz')
+    setTrack('nope')
+    expect(state.track).toBe('jazz')
   })
 
   it('toggles jazz notes', () => {

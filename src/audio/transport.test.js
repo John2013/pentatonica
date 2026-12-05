@@ -191,6 +191,26 @@ describe('BackingTrack', () => {
     track.destroy()
   })
 
+  it('switches presets and loop length without replacing the scheduler', async () => {
+    const context = new FakeAudioContext()
+    const track = new BackingTrack({ audioContextFactory: () => context, track: 'blues' })
+    expect(track.progression).toHaveLength(12)
+    await track.play()
+    const timer = track.timer
+    track.setTrack('funk')
+    expect(track.track).toBe('funk')
+    expect(track.progression).toHaveLength(8)
+    expect(track.timer).toBe(timer)
+    track.destroy()
+  })
+
+  it('keeps the selected preset when the key changes', () => {
+    const track = new BackingTrack({ track: 'jazz' })
+    track.setKey(0, 'major')
+    expect(track.track).toBe('jazz')
+    expect(track.progression[0].rootPc).toBe(2)
+  })
+
   it('retunes the loop without replacing the scheduler', async () => {
     const context = new FakeAudioContext()
     const track = new BackingTrack({ audioContextFactory: () => context })
