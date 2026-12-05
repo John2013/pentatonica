@@ -1,0 +1,371 @@
+:root {
+  color-scheme: dark;
+  --bg: #111318;
+  --panel: #1b1e26;
+  --panel-border: #2a2f3a;
+  --text: #e8eaf0;
+  --muted: #9aa1b2;
+  --accent: #f0c040;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: radial-gradient(circle at top, #1a1e27 0%, var(--bg) 60%);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  min-height: 100vh;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px 24px 56px;
+}
+
+.app-header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 32px;
+  letter-spacing: 0.04em;
+}
+
+.subtitle {
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+
+.app-main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 14px;
+  padding: 18px 20px;
+}
+
+.panel--fretboard {
+  padding: 14px 8px 10px;
+}
+
+/* ---------- Selector ---------- */
+
+.selector {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.selector-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.selector-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.control-label {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.tonic-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tonic-button {
+  min-width: 56px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--panel-border);
+  background: #232833;
+  color: var(--text);
+  font-weight: 600;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.tonic-button:hover {
+  background: #2c3240;
+}
+
+.tonic-button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #1a1a1a;
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  gap: 3px;
+  background: #232833;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+}
+
+.segmented-button {
+  padding: 7px 14px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.segmented-button.active {
+  background: #3a4254;
+  color: var(--text);
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: #232833;
+  cursor: pointer;
+  user-select: none;
+}
+
+.toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+
+/* ---------- Fretboard ---------- */
+
+.fretboard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fretboard-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 0 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.fretboard-wrapper {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 4px;
+}
+
+.fretboard-wrapper svg {
+  display: block;
+}
+
+.box-band-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-anchor: middle;
+  opacity: 0.85;
+}
+
+.tuning-label {
+  fill: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.fret-number {
+  fill: #6f7789;
+  font-size: 9px;
+}
+
+.note-marker {
+  transition: filter 0.15s ease;
+}
+
+.note-degree {
+  fill: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: rgba(0, 0, 0, 0.5);
+  stroke-width: 2px;
+  pointer-events: none;
+}
+
+.note-name {
+  fill: rgba(255, 255, 255, 0.92);
+  font-size: 7px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: rgba(0, 0, 0, 0.5);
+  stroke-width: 1.5px;
+  pointer-events: none;
+}
+
+.note-marker--root {
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.65));
+}
+
+.note-marker--jazz {
+  filter: drop-shadow(0 0 4px rgba(255, 213, 79, 0.5));
+}
+
+/* ---------- Player ---------- */
+
+.player {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.player-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.transport-button {
+  padding: 10px 22px;
+  border-radius: 10px;
+  border: 1px solid var(--panel-border);
+  background: #232833;
+  color: var(--text);
+  font-weight: 600;
+  min-width: 100px;
+}
+
+.transport-button:hover:not(:disabled) {
+  background: #2c3240;
+}
+
+.transport-button--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #1a1a1a;
+}
+
+.transport-button--primary:hover:not(:disabled) {
+  background: #ffd45a;
+}
+
+.transport-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.bpm-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: #232833;
+}
+
+.bpm-label {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.bpm-field input {
+  width: 76px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--panel-border);
+  background: #151922;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.bpm-unit {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.transport-status {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #232833;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.bpm-error {
+  margin: 0;
+  color: #ff8a8a;
+  font-size: 13px;
+}
+
+.player-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.audio-warning {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #7a5a1a;
+  background: #2a2214;
+  color: #ffd98a;
+  font-size: 13px;
+}
