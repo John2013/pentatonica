@@ -359,6 +359,19 @@ input:focus-visible {
   color: var(--muted);
 }
 
+/* Keep the track and tempo boxes the same height. */
+.track-field,
+.bpm-field {
+  height: 48px;
+}
+
+.track-field select,
+.bpm-field input {
+  height: 32px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
 .transport-status {
   padding: 6px 12px;
   border-radius: 999px;
